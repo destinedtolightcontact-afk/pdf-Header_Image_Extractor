@@ -170,7 +170,9 @@ async def _resolve_pyrogram_peer(client, peer_id: int | str) -> int:
             )
 
     _bare_id = (
-        abs(peer_id) - 1000000000000 if _is_bot_api_channel(peer_id) else abs(peer_id)
+        abs(peer_id) - 1000000000000
+        if _is_bot_api_channel(peer_id)
+        else abs(peer_id)
     )
     try:
         _dialogs = await client.get_dialogs(limit=200)
@@ -622,7 +624,9 @@ async def _download_by_bot_file_id(
 
         resolved = resolve_bot_file_id(file_id)
         if resolved is None:
-            logger.warning("userbot: could not resolve bot file_id for fallback")
+            logger.warning(
+                "userbot: could not resolve bot file_id for fallback"
+            )
             return False
         location, _file_size = resolved
         kwargs = {

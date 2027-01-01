@@ -63,7 +63,9 @@ def _resolve_lang(lang: str | None) -> str:
     only ships English still runs English OCR rather than failing. ``eng`` is
     the last resort because every image installs it.
     """
-    requested = [part.strip() for part in (lang or "eng").split("+") if part.strip()]
+    requested = [
+        part.strip() for part in (lang or "eng").split("+") if part.strip()
+    ]
     requested = requested or ["eng"]
     available = _available_languages()
     if available:

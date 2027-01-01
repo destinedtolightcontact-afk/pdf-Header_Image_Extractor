@@ -654,12 +654,17 @@ def _validate_path_safe(path: str) -> bool:
 
 
 def compress_pdf(
-    input_path: str, output_path: str, gs_quality: str = "/ebook"
+    input_path: str,
+    output_path: str,
+    gs_quality: str = "/ebook",
+    extra_args: list[str] | None = None,
 ) -> bool:
     """Try to compress a PDF file.
 
     Strategy:
     1. Try Ghostscript (`gs`) with `-dPDFSETTINGS` (fast, effective when available).
+       ``extra_args`` adds Ghostscript flags for stronger levels (for example a
+       lower image resolution).
     2. Fallback to PyMuPDF `Document.save(..., deflate=True, garbage=4)` which attempts
        to compress streams.
 
@@ -719,6 +724,7 @@ def compress_pdf(
             "-dNOPAUSE",
             "-dQUIET",
             "-dBATCH",
+            *(extra_args or []),
             f"-sOutputFile={output_path}",
             input_path,
         ]
@@ -738,6 +744,13 @@ def compress_pdf(
                 gs_timeout,
                 os.path.basename(input_path),
             )
+            # A killed Ghostscript can leave a partial output behind; remove it
+            # so it cannot be picked up as a valid result or fill the disk.
+            try:
+                if os.path.exists(output_path):
+                    os.remove(output_path)
+            except OSError:
+                pass
             _gs_stderr = exc.stderr or b""
             if _gs_stderr:
                 logger.warning(
@@ -756,6 +769,11 @@ def compress_pdf(
                 exc.returncode,
                 os.path.basename(input_path),
             )
+            try:
+                if os.path.exists(output_path):
+                    os.remove(output_path)
+            except OSError:
+                pass
             _gs_stderr = exc.stderr or b""
             if _gs_stderr:
                 logger.warning(
@@ -781,13 +799,24 @@ def compress_pdf(
         )
 
     # 2) PyMuPDF fallback (best-effort)
+    doc = None
     try:
         import fitz
 
         doc = fitz.open(input_path)
         # Save with stream deflation and garbage collection to reduce size
         doc.save(output_path, deflate=True, garbage=4, clean=True)
-        doc.close()
         return os.path.exists(output_path)
     except Exception:
+        try:
+            if os.path.exists(output_path):
+                os.remove(output_path)
+        except OSError:
+            pass
         return False
+    finally:
+        if doc is not None:
+            try:
+                doc.close()
+            except Exception:
+                pass

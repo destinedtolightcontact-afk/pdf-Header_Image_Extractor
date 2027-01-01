@@ -17,33 +17,167 @@ import re
 
 SUPPORTED = ("en", "ar")
 
-_AR_LETTER_RE = re.compile("[\u0600-\u06ff\u0750-\u077f\u08a0-\u08ff\ufb50-\ufdff\ufe70-\ufeff]")
+_AR_LETTER_RE = re.compile(
+    "[\u0600-\u06ff\u0750-\u077f\u08a0-\u08ff\ufb50-\ufdff\ufe70-\ufeff]"
+)
 _LATIN_LETTER_RE = re.compile(r"[A-Za-z]")
 
 #: ``(command, {lang: description})`` - the one command list.
 COMMANDS = [
-    ("start", {"en": "Start interaction with the bot", "ar": "\u0628\u062f\u0621 \u0627\u0633\u062a\u062e\u062f\u0627\u0645 \u0627\u0644\u0628\u0648\u062a"}),
-    ("help", {"en": "Show help and available commands", "ar": "\u0639\u0631\u0636 \u0627\u0644\u0645\u0633\u0627\u0639\u062f\u0629 \u0648\u0627\u0644\u0623\u0648\u0627\u0645\u0631 \u0627\u0644\u0645\u062a\u0627\u062d\u0629"}),
-    ("status", {"en": "Bot status: queue & your jobs", "ar": "\u062d\u0627\u0644\u0629 \u0627\u0644\u0628\u0648\u062a: \u0627\u0644\u0637\u0627\u0628\u0648\u0631 \u0648\u0645\u0647\u0627\u0645\u0643"}),
-    ("login", {"en": "Login your Telethon userbot", "ar": "\u062a\u0633\u062c\u064a\u0644 \u062d\u0633\u0627\u0628\u0643 \u0641\u064a Telethon"}),
-    ("loginpyro", {"en": "Login your Pyrogram userbot", "ar": "\u062a\u0633\u062c\u064a\u0644 \u062d\u0633\u0627\u0628\u0643 \u0641\u064a Pyrogram"}),
-    ("loginstatus", {"en": "Check your live session health", "ar": "\u0641\u062d\u0635 \u062d\u0627\u0644\u0629 \u0627\u0644\u062c\u0644\u0633\u0629"}),
-    ("logout", {"en": "Logout your Telethon session", "ar": "\u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062e\u0631\u0648\u062c \u0645\u0646 Telethon"}),
-    ("logoutpyro", {"en": "Logout your Pyrogram session", "ar": "\u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062e\u0631\u0648\u062c \u0645\u0646 Pyrogram"}),
-    ("clearflood", {"en": "Clear an active login flow", "ar": "\u0625\u0646\u0647\u0627\u0621 \u0639\u0645\u0644\u064a\u0629 \u062a\u0633\u062c\u064a\u0644 \u062f\u062e\u0648\u0644 \u0645\u0639\u0644\u0651\u0642\u0629"}),
-    ("admin", {"en": "Manage allowed users", "ar": "\u0625\u062f\u0627\u0631\u0629 \u0627\u0644\u0645\u0633\u062a\u062e\u062f\u0645\u064a\u0646 \u0627\u0644\u0645\u0633\u0645\u0648\u062d \u0644\u0647\u0645"}),
-    ("clear_cache", {"en": "(admin) Clear cached results & thumbnails", "ar": "(\u0645\u0634\u0631\u0641) \u0645\u0633\u062d \u0627\u0644\u0646\u062a\u0627\u0626\u062c \u0648\u0627\u0644\u0645\u0635\u063a\u0631\u0627\u062a \u0627\u0644\u0645\u062e\u0632\u0646\u0629"}),
-    ("startbatch", {"en": "Start collecting forwarded files", "ar": "\u0628\u062f\u0621 \u062a\u062c\u0645\u064a\u0639 \u0627\u0644\u0645\u0644\u0641\u0627\u062a \u0627\u0644\u0645\u062d\u0648\u0651\u0644\u0629"}),
-    ("endbatch", {"en": "Process collected batch", "ar": "\u0645\u0639\u0627\u0644\u062c\u0629 \u0627\u0644\u062f\u0641\u0639\u0629 \u0627\u0644\u0645\u062c\u0645\u0651\u0639\u0629"}),
-    ("cancelbatch", {"en": "Cancel batch collection", "ar": "\u0625\u0644\u063a\u0627\u0621 \u062a\u062c\u0645\u064a\u0639 \u0627\u0644\u062f\u0641\u0639\u0629"}),
-    ("ocr", {"en": "Set OCR output default (pdf/txt/picker)", "ar": "\u062a\u062d\u062f\u064a\u062f \u0645\u062e\u0631\u062c\u0627\u062a OCR (pdf/txt/\u0627\u062e\u062a\u064a\u0627\u0631)"}),
-    ("canceljob", {"en": "Cancel a job (asks to confirm)", "ar": "\u0625\u0644\u063a\u0627\u0621 \u0645\u0647\u0645\u0629 (\u0645\u0639 \u062a\u0623\u0643\u064a\u062f)"}),
-    ("cancelall", {"en": "(admin) Cancel all queued jobs", "ar": "(\u0645\u0634\u0631\u0641) \u0625\u0644\u063a\u0627\u0621 \u0643\u0644 \u0627\u0644\u0645\u0647\u0627\u0645 \u0627\u0644\u0645\u0646\u062a\u0638\u0631\u0629"}),
-    ("cancel", {"en": "Cancel an active login flow", "ar": "\u0625\u0644\u063a\u0627\u0621 \u062a\u0633\u062c\u064a\u0644 \u062f\u062e\u0648\u0644 \u062c\u0627\u0631\u064d"}),
-    ("setcommands", {"en": "(owner) Update the command list", "ar": "(\u0627\u0644\u0645\u0627\u0644\u0643) \u062a\u062d\u062f\u064a\u062b \u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0623\u0648\u0627\u0645\u0631"}),
-    ("sessionstatus", {"en": "(owner) Check userbot session health", "ar": "(\u0627\u0644\u0645\u0627\u0644\u0643) \u0641\u062d\u0635 \u062c\u0644\u0633\u0629 \u0627\u0644\u064a\u0648\u0632\u0631\u0628\u0648\u062a"}),
-    ("setwebhook", {"en": "(owner) Set webhook URL", "ar": "(\u0627\u0644\u0645\u0627\u0644\u0643) \u062a\u0639\u064a\u064a\u0646 \u0631\u0627\u0628\u0637 \u0627\u0644\u0648\u064a\u0628\u0647\u0648\u0643"}),
-    ("delwebhook", {"en": "(owner) Delete webhook", "ar": "(\u0627\u0644\u0645\u0627\u0644\u0643) \u062d\u0630\u0641 \u0627\u0644\u0648\u064a\u0628\u0647\u0648\u0643"}),
+    (
+        "start",
+        {
+            "en": "Start interaction with the bot",
+            "ar": "\u0628\u062f\u0621 \u0627\u0633\u062a\u062e\u062f\u0627\u0645 \u0627\u0644\u0628\u0648\u062a",
+        },
+    ),
+    (
+        "help",
+        {
+            "en": "Show help and available commands",
+            "ar": "\u0639\u0631\u0636 \u0627\u0644\u0645\u0633\u0627\u0639\u062f\u0629 \u0648\u0627\u0644\u0623\u0648\u0627\u0645\u0631 \u0627\u0644\u0645\u062a\u0627\u062d\u0629",
+        },
+    ),
+    (
+        "status",
+        {
+            "en": "Bot status: queue & your jobs",
+            "ar": "\u062d\u0627\u0644\u0629 \u0627\u0644\u0628\u0648\u062a: \u0627\u0644\u0637\u0627\u0628\u0648\u0631 \u0648\u0645\u0647\u0627\u0645\u0643",
+        },
+    ),
+    (
+        "login",
+        {
+            "en": "Login your Telethon userbot",
+            "ar": "\u062a\u0633\u062c\u064a\u0644 \u062d\u0633\u0627\u0628\u0643 \u0641\u064a Telethon",
+        },
+    ),
+    (
+        "loginpyro",
+        {
+            "en": "Login your Pyrogram userbot",
+            "ar": "\u062a\u0633\u062c\u064a\u0644 \u062d\u0633\u0627\u0628\u0643 \u0641\u064a Pyrogram",
+        },
+    ),
+    (
+        "loginstatus",
+        {
+            "en": "Check your live session health",
+            "ar": "\u0641\u062d\u0635 \u062d\u0627\u0644\u0629 \u0627\u0644\u062c\u0644\u0633\u0629",
+        },
+    ),
+    (
+        "logout",
+        {
+            "en": "Logout your Telethon session",
+            "ar": "\u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062e\u0631\u0648\u062c \u0645\u0646 Telethon",
+        },
+    ),
+    (
+        "logoutpyro",
+        {
+            "en": "Logout your Pyrogram session",
+            "ar": "\u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062e\u0631\u0648\u062c \u0645\u0646 Pyrogram",
+        },
+    ),
+    (
+        "clearflood",
+        {
+            "en": "Clear an active login flow",
+            "ar": "\u0625\u0646\u0647\u0627\u0621 \u0639\u0645\u0644\u064a\u0629 \u062a\u0633\u062c\u064a\u0644 \u062f\u062e\u0648\u0644 \u0645\u0639\u0644\u0651\u0642\u0629",
+        },
+    ),
+    (
+        "admin",
+        {
+            "en": "Manage allowed users",
+            "ar": "\u0625\u062f\u0627\u0631\u0629 \u0627\u0644\u0645\u0633\u062a\u062e\u062f\u0645\u064a\u0646 \u0627\u0644\u0645\u0633\u0645\u0648\u062d \u0644\u0647\u0645",
+        },
+    ),
+    (
+        "clear_cache",
+        {
+            "en": "(admin) Clear cached results & thumbnails",
+            "ar": "(\u0645\u0634\u0631\u0641) \u0645\u0633\u062d \u0627\u0644\u0646\u062a\u0627\u0626\u062c \u0648\u0627\u0644\u0645\u0635\u063a\u0631\u0627\u062a \u0627\u0644\u0645\u062e\u0632\u0646\u0629",
+        },
+    ),
+    (
+        "startbatch",
+        {
+            "en": "Start collecting forwarded files",
+            "ar": "\u0628\u062f\u0621 \u062a\u062c\u0645\u064a\u0639 \u0627\u0644\u0645\u0644\u0641\u0627\u062a \u0627\u0644\u0645\u062d\u0648\u0651\u0644\u0629",
+        },
+    ),
+    (
+        "endbatch",
+        {
+            "en": "Process collected batch",
+            "ar": "\u0645\u0639\u0627\u0644\u062c\u0629 \u0627\u0644\u062f\u0641\u0639\u0629 \u0627\u0644\u0645\u062c\u0645\u0651\u0639\u0629",
+        },
+    ),
+    (
+        "cancelbatch",
+        {
+            "en": "Cancel batch collection",
+            "ar": "\u0625\u0644\u063a\u0627\u0621 \u062a\u062c\u0645\u064a\u0639 \u0627\u0644\u062f\u0641\u0639\u0629",
+        },
+    ),
+    (
+        "ocr",
+        {
+            "en": "Set OCR output default (pdf/txt/picker)",
+            "ar": "\u062a\u062d\u062f\u064a\u062f \u0645\u062e\u0631\u062c\u0627\u062a OCR (pdf/txt/\u0627\u062e\u062a\u064a\u0627\u0631)",
+        },
+    ),
+    (
+        "canceljob",
+        {
+            "en": "Cancel a job (asks to confirm)",
+            "ar": "\u0625\u0644\u063a\u0627\u0621 \u0645\u0647\u0645\u0629 (\u0645\u0639 \u062a\u0623\u0643\u064a\u062f)",
+        },
+    ),
+    (
+        "cancelall",
+        {
+            "en": "(admin) Cancel all queued jobs",
+            "ar": "(\u0645\u0634\u0631\u0641) \u0625\u0644\u063a\u0627\u0621 \u0643\u0644 \u0627\u0644\u0645\u0647\u0627\u0645 \u0627\u0644\u0645\u0646\u062a\u0638\u0631\u0629",
+        },
+    ),
+    (
+        "cancel",
+        {
+            "en": "Cancel an active login flow",
+            "ar": "\u0625\u0644\u063a\u0627\u0621 \u062a\u0633\u062c\u064a\u0644 \u062f\u062e\u0648\u0644 \u062c\u0627\u0631\u064d",
+        },
+    ),
+    (
+        "setcommands",
+        {
+            "en": "(owner) Update the command list",
+            "ar": "(\u0627\u0644\u0645\u0627\u0644\u0643) \u062a\u062d\u062f\u064a\u062b \u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0623\u0648\u0627\u0645\u0631",
+        },
+    ),
+    (
+        "sessionstatus",
+        {
+            "en": "(owner) Check userbot session health",
+            "ar": "(\u0627\u0644\u0645\u0627\u0644\u0643) \u0641\u062d\u0635 \u062c\u0644\u0633\u0629 \u0627\u0644\u064a\u0648\u0632\u0631\u0628\u0648\u062a",
+        },
+    ),
+    (
+        "setwebhook",
+        {
+            "en": "(owner) Set webhook URL",
+            "ar": "(\u0627\u0644\u0645\u0627\u0644\u0643) \u062a\u0639\u064a\u064a\u0646 \u0631\u0627\u0628\u0637 \u0627\u0644\u0648\u064a\u0628\u0647\u0648\u0643",
+        },
+    ),
+    (
+        "delwebhook",
+        {
+            "en": "(owner) Delete webhook",
+            "ar": "(\u0627\u0644\u0645\u0627\u0644\u0643) \u062d\u0630\u0641 \u0627\u0644\u0648\u064a\u0628\u0647\u0648\u0643",
+        },
+    ),
 ]
 
 MESSAGES: dict[str, dict[str, str]] = {
@@ -148,7 +282,9 @@ def resolve_lang(explicit: str | None = None, text: str | None = None) -> str:
     return env_lang()
 
 
-def t(key: str, lang: str | None = None, text: str | None = None, **kwargs) -> str:
+def t(
+    key: str, lang: str | None = None, text: str | None = None, **kwargs
+) -> str:
     """Translated label for *key* (English when the translation is missing)."""
     chosen = resolve_lang(lang, text)
     catalog = MESSAGES.get(chosen) or MESSAGES["en"]

@@ -2325,9 +2325,7 @@ async def cmd_start(
 async def cmd_help(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await _track_user_session(update, "/help")
     if not config.is_user_allowed(getattr(update.effective_user, "id", None)):
-        await update.effective_message.reply_text(
-            t("access_denied")
-        )
+        await update.effective_message.reply_text(t("access_denied"))
         return
 
     text = (
@@ -3010,9 +3008,7 @@ async def cmd_status(
     logger.info("/status: user_id=%s", uid)
     await _track_user_session(update, "/status")
     if not config.is_user_allowed(uid):
-        await update.effective_message.reply_text(
-            t("access_denied")
-        )
+        await update.effective_message.reply_text(t("access_denied"))
         return
     # Per-user summary: global queue depth + the caller's active/queued jobs.
     # Falls back to "Bot: active" if Redis is unreachable.
@@ -3037,9 +3033,7 @@ async def cmd_setwebhook(
     user = update.effective_user
     uid = getattr(user, "id", None)
     if not config.is_owner(uid):
-        await update.effective_message.reply_text(
-            t("only_owner")
-        )
+        await update.effective_message.reply_text(t("only_owner"))
         return
     args = context.args or []
     if not args:
@@ -3113,9 +3107,7 @@ async def cmd_delwebhook(
     user = update.effective_user
     uid = getattr(user, "id", None)
     if not config.is_owner(uid):
-        await update.effective_message.reply_text(
-            t("only_owner")
-        )
+        await update.effective_message.reply_text(t("only_owner"))
         return
     try:
         await context.bot.delete_webhook()
@@ -3134,9 +3126,7 @@ async def cmd_setcommands(
     user = update.effective_user
     uid = getattr(user, "id", None)
     if not config.is_owner(uid):
-        await update.effective_message.reply_text(
-            t("only_owner")
-        )
+        await update.effective_message.reply_text(t("only_owner"))
         return
     # One shared command list (utils.i18n.COMMANDS), localized.
     commands = [BotCommand(cmd, desc) for cmd, desc in command_menu()]
@@ -3161,9 +3151,7 @@ async def cmd_startbatch(
 ) -> None:
     await _track_user_session(update, "/startbatch")
     if not config.is_user_allowed(getattr(update.effective_user, "id", None)):
-        await update.effective_message.reply_text(
-            t("access_denied")
-        )
+        await update.effective_message.reply_text(t("access_denied"))
         return
     user = update.effective_user
     chat_id = update.effective_chat.id if update.effective_chat else None
@@ -3184,9 +3172,7 @@ async def cmd_endbatch(
 ) -> None:
     await _track_user_session(update, "/endbatch")
     if not config.is_user_allowed(getattr(update.effective_user, "id", None)):
-        await update.effective_message.reply_text(
-            t("access_denied")
-        )
+        await update.effective_message.reply_text(t("access_denied"))
         return
     user = update.effective_user
     chat_id = update.effective_chat.id if update.effective_chat else None
@@ -3258,9 +3244,7 @@ async def cmd_cancelbatch(
 ) -> None:
     await _track_user_session(update, "/cancelbatch")
     if not config.is_user_allowed(getattr(update.effective_user, "id", None)):
-        await update.effective_message.reply_text(
-            t("access_denied")
-        )
+        await update.effective_message.reply_text(t("access_denied"))
         return
     user = update.effective_user
     chat_id = update.effective_chat.id if update.effective_chat else None
@@ -3325,9 +3309,7 @@ async def cmd_logout(
 ) -> None:
     """Log out the calling user's Telethon session (per-user)."""
     if not config.is_user_allowed(getattr(update.effective_user, "id", None)):
-        await update.effective_message.reply_text(
-            t("access_denied")
-        )
+        await update.effective_message.reply_text(t("access_denied"))
         return
     user_id = update.effective_user.id
 
@@ -3449,9 +3431,7 @@ async def cmd_logoutpyro(
 ) -> None:
     """Log out the calling user's Pyrogram session (per-user)."""
     if not config.is_user_allowed(getattr(update.effective_user, "id", None)):
-        await update.effective_message.reply_text(
-            t("access_denied")
-        )
+        await update.effective_message.reply_text(t("access_denied"))
         return
     user_id = update.effective_user.id
 
@@ -3552,9 +3532,7 @@ async def cmd_loginstatus(
 ) -> None:
     """Live session health check for the calling user (per-user)."""
     if not config.is_user_allowed(getattr(update.effective_user, "id", None)):
-        await update.effective_message.reply_text(
-            t("access_denied")
-        )
+        await update.effective_message.reply_text(t("access_denied"))
         return
     await update.message.reply_text(
         "🩺 Testing sessions live — connecting to Telegram..."
@@ -3950,9 +3928,7 @@ async def cmd_clearflood(
 ) -> None:
     """Clear the calling user's active login flow (FloodWait cleanup)."""
     if not config.is_user_allowed(getattr(update.effective_user, "id", None)):
-        await update.effective_message.reply_text(
-            t("access_denied")
-        )
+        await update.effective_message.reply_text(t("access_denied"))
         return
     user_id = update.effective_user.id
     futures_map = context.application.bot_data.get("login_futures", {})
@@ -3971,9 +3947,7 @@ async def cmd_cancel(
     """Cancel an active login flow (or report nothing to cancel)."""
     await _track_user_session(update, "/cancel")
     if not config.is_user_allowed(getattr(update.effective_user, "id", None)):
-        await update.effective_message.reply_text(
-            t("access_denied")
-        )
+        await update.effective_message.reply_text(t("access_denied"))
         return
     user_id = update.effective_user.id
     futures_map = context.application.bot_data.get("login_futures", {})
@@ -4473,9 +4447,7 @@ async def cmd_canceljob(
     """
     await _track_user_session(update, "/canceljob")
     if not config.is_user_allowed(getattr(update.effective_user, "id", None)):
-        await update.effective_message.reply_text(
-            t("access_denied")
-        )
+        await update.effective_message.reply_text(t("access_denied"))
         return
     args = context.args if hasattr(context, "args") else []
     if not args:
@@ -5660,20 +5632,45 @@ async def handle_book_convert_callback(
             pass
 
 
+_COMPRESS_LEVELS: tuple[tuple[str, str, str], ...] = (
+    ("small", "\U0001fabe\ufe0f Small (light)", "light"),
+    ("medium", "\u2696\ufe0f Medium", "balanced"),
+    ("high", "\U0001f4c9 High", "strong"),
+    ("extreme", "\U0001f525 Extreme", "smallest file"),
+)
+
+
+def _compress_quality_kb(uid: int, token: str) -> InlineKeyboardMarkup:
+    """Compression-level picker: four levels, same-user bound."""
+    return InlineKeyboardMarkup(
+        [
+            [
+                InlineKeyboardButton(
+                    label,
+                    callback_data=f"compresspdf:{uid}:{token}:{key}",
+                )
+            ]
+            for key, label, _hint in _COMPRESS_LEVELS
+        ]
+    )
+
+
 async def handle_compress_callback(
     update: Update, context: ContextTypes.DEFAULT_TYPE
 ) -> None:
-    """🗜 Compress PDF button on a delivered result: ``compresspdf:<uid>:<token>``.
+    """🗜 Compress PDF button: ``compresspdf:<uid>:<token>[:<level>]``.
 
-    Looks up the delivered file in Redis (``bookcompress:<token>``), verifies
-    ownership, and enqueues ``compress_pdf_job``.  Same-user bound.
+    The first tap shows a quality picker (small / medium / high / extreme) and
+    the second tap enqueues ``compress_pdf_job`` with that level.  Looks up the
+    delivered file in Redis (``bookcompress:<token>``) and verifies ownership.
+    Same-user bound.
     """
     query = update.callback_query
     if query is None:
         return
     uid = getattr(update.effective_user, "id", None)
     parts = str(query.data or "").split(":")
-    if len(parts) != 3 or parts[0] != "compresspdf":
+    if len(parts) not in (3, 4) or parts[0] != "compresspdf":
         await query.answer("Invalid action", show_alert=True)
         return
     try:
@@ -5682,13 +5679,20 @@ async def handle_compress_callback(
         await query.answer("Invalid action", show_alert=True)
         return
     token = parts[2]
+    level = parts[3].lower() if len(parts) == 4 else None
+    valid_levels = {key for key, _label, _hint in _COMPRESS_LEVELS}
+    if level is not None and level not in valid_levels:
+        await query.answer("Invalid compression level", show_alert=True)
+        return
     if uid != armer:
         await query.answer(
             "Only the person who received the file can compress it.",
             show_alert=True,
         )
         return
-    rec = _load_pending_token(token, True, "bookcompress", "ctxfile")
+    rec = _load_pending_token(
+        token, level is not None, "bookcompress", "ctxfile"
+    )
     if not rec:
         await query.answer(
             "This compress link has expired. Send the file again.",
@@ -5704,8 +5708,22 @@ async def handle_compress_callback(
             show_alert=True,
         )
         return
+    if level is None:
+        try:
+            await query.answer()
+        except Exception:  # nosec B110
+            pass
+        await _replace_tapped_text(
+            query,
+            f"\U0001f5dc\ufe0f Choose compression level for "
+            f"`{safe_code_span(filename)}`:",
+            _compress_quality_kb(armer, token),
+        )
+        return
     # ── Already-processed gate (skip the job entirely) ──
-    if rec.get("file_unique_id"):
+    # An explicit level bypasses the cache: the user asked for a new compression
+    # pass, for example a stronger level on an already-compressed PDF.
+    if level is None and rec.get("file_unique_id"):
         _rec = get_processed_by_file_unique_id(rec.get("file_unique_id"))
         if _rec:
             _entry = (_rec.get("ops") or {}).get("compress")
@@ -5764,7 +5782,10 @@ async def handle_compress_callback(
         rec.get("file_size"),
         owner_user_id=armer,
         source_chat_id=rec.get("source_chat_id"),
-        job_timeout=1800,
+        quality=level,
+        # Download + Ghostscript compress + a userbot upload of a large PDF can
+        # take well over 30 minutes; 1800s cut the upload off mid-transfer.
+        job_timeout=5400,
     )
     if ok:
         try:
@@ -5776,7 +5797,8 @@ async def handle_compress_callback(
         # inside the helper to clear-button + new text message.
         _qid = await _replace_tapped_text(
             query,
-            f"\U0001f5dc\ufe0f Compressing `{safe_code_span(filename)}`...\n"
+            f"\U0001f5dc\ufe0f Compressing `{safe_code_span(filename)}` "
+            f"({level})...\n"
             f"Job ID: `{ok}` — use /canceljob {ok} to cancel it.",
             _queued_cancel_kb(armer, ok),
         )
@@ -5876,9 +5898,7 @@ async def cmd_ocr(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await _track_user_session(update, "/ocr")
     uid = getattr(update.effective_user, "id", None)
     if not config.is_user_allowed(uid):
-        await update.effective_message.reply_text(
-            t("access_denied")
-        )
+        await update.effective_message.reply_text(t("access_denied"))
         return
     if not ocr_enabled():
         try:
@@ -6391,7 +6411,7 @@ application.add_handler(
 application.add_handler(
     CallbackQueryHandler(
         handle_compress_callback,
-        pattern=r"^compresspdf:\d+:\S+$",
+        pattern=r"^compresspdf:\d+:\S+(?::\S+)?$",
     )
 )
 application.add_handler(

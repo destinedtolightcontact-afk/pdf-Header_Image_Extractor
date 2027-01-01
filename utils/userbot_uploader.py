@@ -34,6 +34,93 @@ async def _normalize_target(chat_id: int | str, client=None):
         return chat_id
 
 
+def _bot_user_id() -> int | None:
+    """The bot's numeric user ID, parsed from BOT_TOKEN (``<id>:<secret>``)."""
+    try:
+        from utils.userbot_downloader import _get_bot_user_id
+
+        return _get_bot_user_id()
+    except Exception:
+        token = os.getenv("BOT_TOKEN", "")
+        head = token.split(":", 1)[0]
+        try:
+            return int(head) if head else None
+        except ValueError:
+            return None
+
+
+async def _resolve_telethon_target(client, chat_id: int | str):
+    """Resolve *chat_id* to an entity Telethon can send to.
+
+    A bare integer ID is only usable when its access hash is already cached (or
+    present in the dialog list). A userbot that has a dialog with the bot can
+    still send to the bot's numeric ID by finding that dialog's entity first.
+    """
+    target = await _normalize_target(chat_id, client)
+    if isinstance(target, str):
+        return target
+    try:
+        entity = await client.get_entity(target)
+        if entity is not None:
+            return entity
+    except Exception:
+        pass
+    try:
+        async for dialog in client.iter_dialogs(limit=300):
+            ent = getattr(dialog, "entity", None)
+            if ent is not None and getattr(ent, "id", None) == abs(
+                int(target)
+            ):
+                logger.info(
+                    "userbot: resolved upload target %s via dialog scan",
+                    target,
+                )
+                return ent
+    except Exception:
+        pass
+    _username = os.getenv("BOT_USERNAME", "").strip().lstrip("@")
+    if _username and abs(int(target)) == (_bot_user_id() or 0):
+        try:
+            return await client.get_entity(_username)
+        except Exception:
+            pass
+    return target
+
+
+async def _resolve_pyrogram_target(client, chat_id: int | str):
+    """Resolve *chat_id* for Pyrogram using cache, dialogs and bot username."""
+    target = await _normalize_target(chat_id)
+    if isinstance(target, str):
+        return target
+    try:
+        chat = await client.get_chat(target)
+        if chat is not None:
+            return chat
+    except Exception:
+        pass
+    try:
+        dialogs = await client.get_dialogs(limit=300)
+        for dialog in dialogs:
+            chat = getattr(dialog, "chat", None)
+            if chat is not None and getattr(chat, "id", None) == abs(
+                int(target)
+            ):
+                logger.info(
+                    "userbot: resolved upload target %s via dialog scan",
+                    target,
+                )
+                return chat
+    except Exception:
+        pass
+    _username = os.getenv("BOT_USERNAME", "").strip().lstrip("@")
+    if _username and abs(int(target)) == (_bot_user_id() or 0):
+        try:
+            return await client.get_chat(_username)
+        except Exception:
+            pass
+    return target
+
+
 async def _send_with_telethon(
     chat_id: int | str,
     file_path: str,
@@ -67,7 +154,7 @@ async def _send_with_telethon(
             raise RuntimeError("Telethon phone prompt unexpectedly triggered")
 
         await client.start(phone=_no_phone)
-        target = await _normalize_target(chat_id, client)
+        target = await _resolve_telethon_target(client, chat_id)
         file_handle = await client.upload_file(
             file_path,
             file_name=os.path.basename(file_path),
@@ -116,7 +203,7 @@ async def _send_with_pyrogram(
         return False
     try:
         await client.start()
-        target = await _normalize_target(chat_id)
+        target = await _resolve_pyrogram_target(client, chat_id)
         kwargs = {"caption": caption or ""}
         if thumb_path and os.path.exists(thumb_path):
             kwargs["thumb"] = thumb_path

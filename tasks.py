@@ -1417,8 +1417,13 @@ def _resend_cached_processed(
     filename: str | None = None,
     user_id: int | None = None,
     expected_target: str | None = None,
+    retry_skipped: bool = False,
 ) -> str | None:
-    """Worker-side dedup: re-send a cached copy when ``op`` already finished."""
+    """Worker-side dedup: re-send a cached copy when ``op`` already finished.
+
+    ``retry_skipped`` lets a job that can try harder settings (PDF compression)
+    ignore an earlier "skipped" verdict and run again instead of stopping.
+    """
     if not content_hash:
         return None
     _rec = get_processed_record(content_hash)
@@ -1428,7 +1433,7 @@ def _resend_cached_processed(
     if not _entry:
         return None
     if _entry.get("status") == "skipped":
-        return "skipped"
+        return None if retry_skipped else "skipped"
     if _entry.get("status") != "done":
         return None
     if expected_target and (_entry.get("target") or "") != expected_target:
@@ -1481,6 +1486,7 @@ def _shortcircuit_if_processed(
     user_id: int | None = None,
     note: str | None = None,
     expected_target: str | None = None,
+    retry_skipped: bool = False,
 ) -> str | None:
     """Worker-side dedup: short-circuit the job and report how."""
     if not content_hash:
@@ -1492,6 +1498,7 @@ def _shortcircuit_if_processed(
         filename=filename,
         user_id=user_id,
         expected_target=expected_target,
+        retry_skipped=retry_skipped,
     )
     if _dedup is None:
         return None
@@ -3280,6 +3287,24 @@ def _download_job_file(
     return False
 
 
+_COMPRESS_QUALITY_LEVELS: dict[str, tuple[str, list[str], str]] = {
+    "small": ("/printer", [], "Small (light)"),
+    "medium": ("/ebook", [], "Medium"),
+    "high": ("/screen", [], "High"),
+    "extreme": (
+        "/screen",
+        [
+            "-dColorImageResolution=50",
+            "-dGrayImageResolution=50",
+            "-dMonoImageResolution=150",
+            "-dColorImageDownsampleType=/Bicubic",
+            "-dGrayImageDownsampleType=/Bicubic",
+        ],
+        "Extreme",
+    ),
+}
+
+
 def _deliver_converted_file(
     chat_id: int,
     file_path: str,
@@ -3358,17 +3383,21 @@ def _deliver_converted_file(
                     ocr_user_id=ocr_user_id or user_id,
                     done_ops=done_ops,
                 )
-        except Exception:
+        except Exception as _exc:
             logger.warning(
                 "_deliver_converted_file: Bot API send failed for %s, "
                 "trying userbot",
                 filename,
             )
+            _send_err = _exc
             _res = _deliver_result_via_userbot(
                 chat_id, file_path, filename, caption, thumb_path, user_id
             )
             if not _res:
-                raise
+                raise RuntimeError(
+                    f"could not deliver {filename}: the file is over the Bot API "
+                    "upload limit and the userbot upload failed"
+                ) from _send_err
             _sent, _src_chat = _res
             _sent_id = getattr(_sent, "id", None)
 
@@ -4055,6 +4084,7 @@ def compress_pdf_job(
     file_size: int | None = None,
     forward_info: dict | None = None,
     source_chat_id: int | str | None = None,
+    quality: str | None = None,
 ) -> dict:
     """RQ job: compress a delivered PDF and send the smaller version back."""
     _rq_job_id = _attach_job_user_meta(user_id)
@@ -4164,8 +4194,11 @@ def compress_pdf_job(
                     "\u267b\ufe0f Already processed — re-sent the cached "
                     "result. No new job was started."
                 ),
+                # A previous compress may have stopped at the lighter preset;
+                # run again so the chosen or stronger level can be tried.
+                retry_skipped=True,
             )
-            if _content_hash
+            if _content_hash and not quality
             else None
         )
         if _dedup_src:
@@ -4195,9 +4228,87 @@ def compress_pdf_job(
 
         _out_name = safe_target_name(filename, "pdf")
 
+        # A chosen level runs exactly that preset. Without a choice, try the
+        # configured preset first and then the stronger /screen preset, keeping
+        # the smallest result: an already-compressed PDF often gains little from
+        # /ebook but more from the lower image resolution of /screen.
         _out = os.path.join(tmpdir, f"compressed_{_out_name}")
-        _gs = getattr(config, "PDF_COMPRESS_QUALITY", "/ebook")
-        if not compress_pdf(_src, _out, gs_quality=_gs):
+        _quality_spec = _COMPRESS_QUALITY_LEVELS.get(
+            (quality or "").strip().lower()
+        )
+        if _quality_spec is not None:
+            _attempt_specs = [_quality_spec]
+        else:
+            _configured_gs = getattr(config, "PDF_COMPRESS_QUALITY", "/ebook")
+            _attempt_specs = []
+            for _q in (_configured_gs, "/screen"):
+                if _q and _q not in [s[0] for s in _attempt_specs]:
+                    _attempt_specs.append((_q, [], _q.strip("/")))
+        _orig_for_choice = 0
+        try:
+            _orig_for_choice = os.path.getsize(_src)
+        except Exception:
+            pass
+        _ul_limit = getattr(config, "BOT_API_UPLOAD_LIMIT_BYTES", 0)
+        _min_gain_for_retry = (
+            int(_orig_for_choice * 0.05) if _orig_for_choice else 0
+        )
+        _best_path = None
+        _best_size = None
+        for _idx, _spec_item in enumerate(_attempt_specs):
+            _gs_q, _gs_extra, _level_label = _spec_item
+            _cand = os.path.join(
+                tmpdir, f"compressed_{_gs_q.strip('/')}_{_out_name}"
+            )
+            if _idx > 0:
+                try:
+                    _progress_msg_id = _tg_send_progress(
+                        chat_id,
+                        filename,
+                        "compressing",
+                        detail=f"\U0001f5dc\ufe0f Trying stronger compression ({_level_label})...",
+                        file_size=_orig_for_choice,
+                        message_id=_progress_msg_id,
+                    )
+                except Exception:
+                    pass
+            try:
+                ok_c = compress_pdf(
+                    _src, _cand, gs_quality=_gs_q, extra_args=_gs_extra
+                )
+            except Exception:
+                ok_c = False
+            if ok_c and os.path.exists(_cand) and os.path.getsize(_cand):
+                _cand_size = os.path.getsize(_cand)
+                if _best_size is None or _cand_size < _best_size:
+                    # Drop the previous best now: keeping several full-size PDFs
+                    # at once wastes hundreds of MB of temp disk.
+                    if _best_path and _best_path != _cand:
+                        try:
+                            os.remove(_best_path)
+                        except OSError:
+                            pass
+                    _best_size = _cand_size
+                    _best_path = _cand
+                else:
+                    try:
+                        os.remove(_cand)
+                    except OSError:
+                        pass
+            else:
+                try:
+                    os.remove(_cand)
+                except OSError:
+                    pass
+            # Stop once the result is a clear gain and fits the Bot API limit.
+            if (
+                _best_size is not None
+                and _orig_for_choice
+                and (_orig_for_choice - _best_size) >= _min_gain_for_retry
+                and (not _ul_limit or _best_size <= _ul_limit)
+            ):
+                break
+        if _best_path is None:
             try:
                 _tg_send_message(
                     None,
@@ -4209,6 +4320,7 @@ def compress_pdf_job(
                 pass
             _cleanup_after_failure(chat_id, _rq_job_id, _progress_msg_id)
             return {"error": "compression_failed"}
+        _out = _best_path
         if not os.path.exists(_out) or not os.path.getsize(_out):
             try:
                 _tg_send_message(
@@ -4250,7 +4362,7 @@ def compress_pdf_job(
                 "✅ This PDF is already well-compressed: "
                 f"{_format_size(_orig)} → {_format_size(_comp)} "
                 f"(only {_saved}% smaller). Kept the original — "
-                "no meaningful gain from re-encoding.",
+                "no meaningful gain even with the stronger preset.",
             )
             try:
                 _set_io_keys(
